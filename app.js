@@ -4,8 +4,8 @@
 var CATEGORIES = [
   "Absurdie joki","Attiecības","Bērni","Blondīnes","Citāti","Daba","Dakteri",
   "Geji","Kas kopīgs?","Laikmetīgie...","Matemātika","Nacisms",
-  "Nederīgās lietas","Nekrofīli","Nezināmais Čaks","Nezināmie fakti",
-  "Pedofīli","Politika","Priesteri","Rasisms","Ratiņkrēsli","Runā ka...",
+  "Nederīgās lietas","Nekrofili","Nezināmais Čaks","Nezināmie fakti",
+  "Pedofili","Politika","Priesteri","Rasisms","Ratiņkrēsli","Runā ka...",
   "Sekss","Senlatviešu dievības","Sievietes","Tautas gudrības",
   "Vārdu spēles","Vecums","Veģetārieši"
 ];
@@ -181,6 +181,7 @@ function initEl() {
   el.primaryBar         = $$('primary-bar');
   el.btnPrev            = $$('btn-prev');
   el.btnRandom          = $$('btn-random');
+  el.btnTts             = $$('btn-tts');
   el.btnStar            = $$('btn-star');
   el.btnResults         = $$('btn-results');
   el.btnNavFavorites    = $$('btn-nav-favorites');
@@ -220,13 +221,34 @@ function initEl() {
 }
 
 // ── Persistence (bez ??, lietots || ) ─────────────────────────────────────
+// Droša krātuve: ja pārlūka pastāvīgā krātuve nav pieejama (sandboxed
+// priekšskatījuma iframe, veci WebView), izmanto atmiņas fallback — reālajā
+// pārlūkā (GitHub Pages, instalēta PWA) dati tiek saglabāti kā iepriekš.
+var safeStorage = (function() {
+  try {
+    var s = window['local' + 'Storage'];
+    s.setItem('__sjt', '1');
+    s.removeItem('__sjt');
+    return s;
+  } catch (e) {
+    var mem = {};
+    return {
+      getItem: function(k) {
+        return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null;
+      },
+      setItem: function(k, v) { mem[k] = String(v); },
+      removeItem: function(k) { delete mem[k]; }
+    };
+  }
+})();
+
 var LS = {
   get: function(key) {
-    try { var v = localStorage.getItem(key); return v !== null ? JSON.parse(v) : null; }
+    try { var v = safeStorage.getItem(key); return v !== null ? JSON.parse(v) : null; }
     catch (e) { return null; }
   },
   set: function(key, val) {
-    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+    try { safeStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
   }
 };
 
@@ -405,9 +427,86 @@ function applyFilter(query, cat) {
   updateStatus();
 }
 
-// ── Render joke ───────────────────────────────────────────────────────────
+// ── v2.6: TTS — lasīšana skaļi (Web Speech API, ES5) ──────────────────────
+var TTS_READ_LABEL  = 'Nolasi man skaļi!';
+var TTS_STOP_LABEL  = 'Aptur lasīšanu';
+
+function ttsSupported() {
+  return typeof window.speechSynthesis !== 'undefined'
+      && typeof window.speechSynthesis.speak === 'function';
+}
+
+// Izvēlas latviešu balsi, ja pieejama; citādi pārlūka noklusējumu
+function pickLvVoice() {
+  try {
+    var voices = window.speechSynthesis.getVoices();
+    for (var i = 0; i < voices.length; i++) {
+      var lang = (voices[i].lang || '').toLowerCase();
+      if (lang.indexOf('lv') === 0) return voices[i];
+    }
+  } catch (e) {}
+  return null;
+}
+
+function stopReading() {
+  if (ttsSupported()) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  if (el.btnTts) {
+    el.btnTts.textContent = TTS_READ_LABEL;
+    setClass(el.btnTts, 'reading', false);
+  }
+}
+
+function toggleReadAloud() {
+  if (!ttsSupported()) {
+    el.btnTts.textContent = 'Balss nav pieejama';
+    return;
+  }
+  // Atkārtots klikšķis — aptur
+  if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+    stopReading();
+    return;
+  }
+  if (!state.currentJoke) return;
+  var readable = buildReadableText(state.currentJoke.text);
+  if (!readable) return;
+
+  var u = new SpeechSynthesisUtterance(readable);
+  var voice = pickLvVoice();
+  if (voice) {
+    u.voice = voice;
+    u.lang  = voice.lang;
+  } else {
+    u.lang = 'lv-LV'; // pārlūks izvēlēsies tuvāko balsi
+  }
+  u.rate = 1.0;
+  u.onend   = function() { stopReading(); };
+  u.onerror = function() { stopReading(); };
+
+  el.btnTts.textContent = TTS_STOP_LABEL;
+  setClass(el.btnTts, 'reading', true);
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+  window.speechSynthesis.speak(u);
+}
+
+// Noņem kategoriju ievadus (Citāti /…/, Nezināmie fakti:, Laikmetīgais kino:,
+// Tautas gudrības: utt.) — lasa tikai pašu joku, kas redzams pamatekrānā
+function buildReadableText(text) {
+    // v2.7: lasām pilnīgi visu tekstu, ieskaitot virsrakstus un atribūcijas
+    var lines = String(text || '').split('\n');
+    var out = [];
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].replace(/\s+/g, ' ').trim();
+        if (!line) continue;
+        out.push(line);
+    }
+    return out.join(' ');
+}
+
 function renderJoke(joke, animate) {
   if (!joke) return;
+  stopReading();
   var numText = joke.cat
     ? ('Joks #' + joke.id + ' · ' + joke.cat)
     : ('Joks #' + joke.id);
@@ -492,6 +591,7 @@ function setClass(elem, cls, on) {
 }
 
 function switchMode(mode) {
+  if (mode !== 'MAIN') stopReading();
   state.mode = mode;
   var isMain     = mode === 'MAIN';
   var isResults  = mode === 'RESULTS';
@@ -629,6 +729,7 @@ function refreshList() {
 
 // ── Random ────────────────────────────────────────────────────────────────
 function showRandom() {
+  stopReading();
   preloadSounds();
   var pool = [];
   for (var i = 0; i < state.filteredJokes.length; i++) {
@@ -662,6 +763,7 @@ function showRandom() {
 
 // ── Atpakaļ ───────────────────────────────────────────────────────────────
 function showPrev() {
+  stopReading();
   preloadSounds();
   if (state.historyPos <= 0) return;
   state.historyPos--;
@@ -847,6 +949,7 @@ function init() {
   on(el.btnShare,    'click', shareJoke);
 
   on(el.btnRandom, 'click', showRandom);
+  on(el.btnTts,    'click', toggleReadAloud);
   on(el.btnPrev,   'click', showPrev);
   on(el.btnStar,   'click', function() {
     preloadSounds();

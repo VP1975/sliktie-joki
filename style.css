@@ -291,6 +291,30 @@ html, body {
   line-height: 1.2;
 }
 #btn-random:active { transform: scale(0.97); opacity: 0.9; }
+/* v2.6: TTS poga — identiska btn-random stilam */
+#btn-tts {
+  flex: 1.4;
+  min-width: 0;
+  background: var(--brand);
+  color: #000;
+  border: none;
+  border-radius: var(--radius-btn);
+  font-size: clamp(11px, 3vw, 15px);
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.1s, opacity 0.1s, background 0.15s, color 0.15s;
+  padding: 0 8px;
+  margin-left: 6px;
+  word-break: break-word;
+  hyphens: auto;
+  line-height: 1.2;
+}
+#btn-tts:active { transform: scale(0.97); opacity: 0.9; }
+#btn-tts.reading {
+  background: none;
+  border: 2px solid var(--brand);
+  color: var(--brand);
+}
 #btn-star {
   width: 52px;
   min-width: 52px;

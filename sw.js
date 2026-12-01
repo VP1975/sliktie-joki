@@ -1,4 +1,4 @@
-const CACHE = 'sliktie-joki-v6';
+const CACHE = 'sliktie-joki-v12';
 const BASE = '/sliktie-joki';
 const ASSETS = [
   BASE + '/',
@@ -29,14 +29,13 @@ self.addEventListener('install', e => {
     caches.open(CACHE)
       .then(c => c.addAll(ASSETS))
       .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting()) // nekad nekrīt kļūdā
   );
 });
 
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k.startsWith('sliktie-joki-') && k !== CACHE).map(k => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
