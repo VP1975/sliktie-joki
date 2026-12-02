@@ -1,11 +1,11 @@
 importScripts('puck-index.js?v=44');
-const CACHE = 'sliktie-joki-v14';
+const CACHE = 'sliktie-joki-v13';
 const VOICE_CACHE = 'sliktie-joki-voice-44';
 const SCOPE = new URL(self.registration.scope);
 const VOICE_PATH = new URL('tts-puck-44/', SCOPE).pathname;
 const ASSETS = [
   '', 'index.html', 'style.css?v=44', 'app.js?v=44', 'jokes-data.js?v=44',
-  'read-aloud-data.js?v=44', 'puck-index.js?v=44', 'pwa-voice.js?v=45', 'html2canvas-1.4.1.min.js',
+  'read-aloud-data.js?v=44', 'puck-index.js?v=44', 'pwa-voice.js?v=44', 'html2canvas-1.4.1.min.js',
   'manifest.json', 'icon-192.png', 'icon-512.png',
   'sounds/joke_reveal.mp3', 'sounds/sound_1_sparkle.mp3', 'sounds/sound_2_click.mp3',
   'sounds/sound_2_rimshot.mp3', 'sounds/sound_2_typewriter.mp3', 'sounds/sound_3_boing.mp3',
