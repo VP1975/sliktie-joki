@@ -1,14 +1,14 @@
-/* global READ_ALOUD_DATA, JOKES_DATA, LS, showToast, html2canvas, PUCK_PACK_SIZES, PUCK_CORRECTIONS_SIZE, PUCK_CORRECTIONS */
+/* global READ_ALOUD_DATA, JOKES_DATA, LS, showToast, html2canvas, PUCK_PACK_SIZES, PUCK_CORRECTIONS_SIZE, PUCK_CORRECTIONS, PUCK_PRONUNCIATION_PACKS, PUCK_PRONUNCIATION */
 'use strict';
 
 const PwaVoice = (() => {
   const levels = [100, 90, 80, 70, 60];
   const base = new URL('tts-puck-44/', document.baseURI);
   const cacheName = 'sliktie-joki-voice-44';
-  const completeMarker = new URL('complete-46', base).href;
-  const previousMarker = new URL('complete', base).href;
+  const completeMarker = new URL('complete-47', base).href;
+  const previousMarkers = ['complete-46', 'complete'].map(name => new URL(name,base).href);
   const packages = PUCK_PACK_SIZES.map((size,i) => ['puck44-' + i + '.mp3',size]);
-  packages.push(['puck46-full.mp3',PUCK_CORRECTIONS_SIZE]);
+  packages.push(['puck46-full.mp3',PUCK_CORRECTIONS_SIZE], ...PUCK_PRONUNCIATION_PACKS);
   const packageUrl = name => new URL('../' + name,base).href;
   const rateKey = 'tts_rate_percent';
   const voiceKey = 'tts_voice_web';
@@ -24,7 +24,8 @@ const PwaVoice = (() => {
 
   function audioUrl(id) {
     const url = new URL(id + '.mp3', base);
-    if (PUCK_CORRECTIONS[id]) url.searchParams.set('rev', '46');
+    if (PUCK_PRONUNCIATION[id]) url.searchParams.set('rev', '47');
+    else if (PUCK_CORRECTIONS[id]) url.searchParams.set('rev', '46');
     return url.href;
   }
 
@@ -134,8 +135,9 @@ const PwaVoice = (() => {
     if (saving) return;
     const cache = await caches.open(cacheName);
     const ready = Boolean(await cache.match(completeMarker));
-    const needsUpdate = !ready && Boolean(await cache.match(previousMarker));
-    const mb = Math.ceil((needsUpdate ? PUCK_CORRECTIONS_SIZE : packages.reduce((n,[,size]) => n+size,0)) / 1000000);
+    const needsUpdate = !ready && (await Promise.all(previousMarkers.map(url => cache.match(url)))).some(Boolean);
+    const missing = (await Promise.all(packages.map(async ([name,size]) => (await cache.match(packageUrl(name))) ? 0 : size))).reduce((a,b) => a+b,0);
+    const mb = Math.ceil(missing / 1000000);
     if (saving) return;
     btn.textContent = ready ? 'Pārbaudīt bezsaistes audio' : (needsUpdate ? 'Atjaunināt Puck audio bezsaistē' : 'Lejupielādēt Puck audio bezsaistē');
     status.textContent = ready ? 'Visi Puck ieraksti saglabāti šajā pārlūkā.' : 'Aptuveni ' + mb + ' MB. Lejupielādē vienreiz, vēlams Wi‑Fi tīklā.';
