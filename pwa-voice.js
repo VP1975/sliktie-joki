@@ -1,0 +1,313 @@
+/* global READ_ALOUD_DATA, JOKES_DATA, LS, showToast, html2canvas, PUCK_PACK_SIZES */
+'use strict';
+
+const PwaVoice = (() => {
+  const levels = [100, 90, 80, 70, 60];
+  const base = new URL('tts-puck-44/', document.baseURI);
+  const cacheName = 'sliktie-joki-voice-44';
+  const completeMarker = new URL('complete', base).href;
+  const rateKey = 'tts_rate_percent';
+  const voiceKey = 'tts_voice_web';
+  const byId = id => document.getElementById(id);
+  const sample = 'sample';
+  let active = null;
+  let shareState = null;
+  let saving = false;
+  let download = null;
+  let lastFocus;
+  let rate = 100;
+  let voice = 'puck';
+
+  function audioUrl(id) { return new URL(id + '.mp3', base).href; }
+
+  function voices() {
+    return window.speechSynthesis ? window.speechSynthesis.getVoices().filter(v => /^lv(?:[-_]|$)/i.test(v.lang)) : [];
+  }
+
+  function syncVoiceOptions() {
+    const select = byId('tts-voice');
+    const current = voices();
+    select.length = 2;
+    current.forEach(v => select.add(new Option(v.name + (v.localService ? ' · bezsaistē' : ''), 'voice:' + v.voiceURI)));
+    if (!Array.from(select.options).some(o => o.value === voice)) select.add(new Option('Saglabātā balss nav pieejama — izmanto Puck', voice));
+    select.value = voice;
+  }
+
+  function updateLabels() {
+    const button = byId('btn-tts');
+    const testing = active && active.id === sample;
+    button.textContent = active && !testing ? 'Aptur lasīšanu' : 'Nolasi man skaļi!';
+    button.classList.toggle('reading', Boolean(active && !testing));
+    byId('tts-preview').textContent = testing ? 'Apturēt paraugu' : 'Noklausīties paraugu';
+  }
+
+  function stop() {
+    const prior = active;
+    active = null;
+    if (prior && prior.audio) {
+      prior.audio.pause();
+      prior.audio.removeAttribute('src');
+      prior.audio.load();
+    }
+    if (prior && prior.browser && window.speechSynthesis) window.speechSynthesis.cancel();
+    updateLabels();
+  }
+
+  function playBrowser(job) {
+    const available = voices();
+    const selected = voice.startsWith('voice:') ? available.find(v => 'voice:' + v.voiceURI === voice) : available.find(v => v.localService) || available[0];
+    if (!selected || !window.SpeechSynthesisUtterance || !READ_ALOUD_DATA[job.id]) return false;
+    const u = new SpeechSynthesisUtterance(READ_ALOUD_DATA[job.id]);
+    u.lang = selected.lang;
+    u.voice = selected;
+    u.rate = rate / 100;
+    u.onend = () => { if (active === job) stop(); };
+    u.onerror = () => {
+      if (active !== job) return;
+      if (job.preferBrowser) playPuck(job);
+      else { stop(); showToast('Balss nav pieejama. Bezsaistē vispirms lejupielādē Puck ierakstus.'); }
+    };
+    job.browser = true;
+    try { window.speechSynthesis.speak(u); return true; }
+    catch (_) { job.browser = false; return false; }
+  }
+
+  function playPuck(job) {
+    job.browser = false;
+    if (!navigator.serviceWorker || !navigator.serviceWorker.controller) {
+      if (!job.preferBrowser && playBrowser(job)) return;
+      stop();
+      showToast('Puck vēl tiek sagatavots. Mēģini vēlreiz pēc brīža.');
+      return;
+    }
+    const a = new Audio(audioUrl(job.id));
+    job.audio = a;
+    const onError = () => {
+      if (active !== job || job.audio !== a) return;
+      job.audio = null;
+      a.pause();
+      a.removeAttribute('src');
+      a.load();
+      if (!job.preferBrowser && playBrowser(job)) return;
+      stop();
+      showToast('Puck ieraksts nav pieejams. Pieslēdz internetu vai lejupielādē audio iestatījumos.');
+    };
+    a.preload = 'auto';
+    a.preservesPitch = true;
+    if ('webkitPreservesPitch' in a) a.webkitPreservesPitch = true;
+    a.defaultPlaybackRate = rate / 100;
+    a.playbackRate = rate / 100;
+    a.addEventListener('ended', () => { if (active === job) stop(); }, { once: true });
+    a.addEventListener('error', onError, { once: true });
+    try {
+      const play = a.play();
+      if (play) play.catch(onError);
+    } catch (_) { onError(); }
+  }
+
+  function toggle(id) {
+    if (!Object.prototype.hasOwnProperty.call(READ_ALOUD_DATA, id)) return;
+    if (active && active.id === id) return stop();
+    stop();
+    const job = {id, preferBrowser: voice !== 'puck'};
+    active = job;
+    updateLabels();
+    if (!job.preferBrowser || !playBrowser(job)) playPuck(job);
+  }
+
+  async function renderOffline() {
+    const btn = byId('tts-offline');
+    const status = byId('tts-offline-status');
+    if (!window.caches || !navigator.serviceWorker) {
+      btn.disabled = true;
+      status.textContent = 'Šis pārlūks neatbalsta balss ierakstu saglabāšanu bezsaistē.';
+      return;
+    }
+    if (saving) return;
+    const ready = Boolean(await (await caches.open(cacheName)).match(completeMarker));
+    if (saving) return;
+    btn.textContent = ready ? 'Pārbaudīt bezsaistes audio' : 'Lejupielādēt Puck audio bezsaistē';
+    status.textContent = ready ? 'Visi Puck ieraksti saglabāti šajā pārlūkā.' : 'Aptuveni 41 MB. Lejupielādē vienreiz, vēlams Wi‑Fi tīklā.';
+  }
+
+  async function saveOffline() {
+    if (saving) { if (download) download.abort(); return; }
+    if (!navigator.serviceWorker.controller) {
+      showToast('Bezsaistes režīms vēl tiek sagatavots. Mēģini pēc brīža.');
+      return;
+    }
+    const btn = byId('tts-offline');
+    const status = byId('tts-offline-status');
+    const controller = new AbortController();
+    const total = PUCK_PACK_SIZES.reduce((a,b) => a+b,0);
+    let done = 0;
+    saving = true;
+    download = controller;
+    btn.textContent = 'Apturēt lejupielādi';
+    status.textContent = 'Saglabāti 0 / ' + (total / 1000000).toFixed(1) + ' MB.';
+    try {
+      const cache = await caches.open(cacheName);
+      await cache.delete(completeMarker);
+      for (let i = 0; i < PUCK_PACK_SIZES.length; i++) {
+        const url = new URL('../puck44-' + i + '.mp3',base).href;
+        const size = PUCK_PACK_SIZES[i];
+        const cached = await cache.match(url);
+        if (!cached) {
+          const response = await fetch(url,{signal:controller.signal});
+          if (response.status !== 200) throw new Error('Audio pack unavailable');
+          const data = await response.blob();
+          if (data.size !== size) throw new Error('Audio pack incomplete');
+          await cache.put(url,new Response(data,{headers:{'Content-Type':'audio/mpeg'}}));
+        }
+        if (controller.signal.aborted) { showToast('Lejupielāde apturēta.'); return; }
+        done += size;
+        status.textContent = 'Saglabāti ' + (done / 1000000).toFixed(1) + ' / ' + (total / 1000000).toFixed(1) + ' MB.';
+      }
+      await cache.put(completeMarker,new Response('complete'));
+      showToast('Puck audio pieejams bezsaistē.');
+    } catch (_) { showToast(controller.signal.aborted ? 'Lejupielāde apturēta.' : 'Lejupielāde pārtrūka. Atkārtojot turpināsies no saglabātā.'); }
+    finally { saving = false; download = null; renderOffline().catch(() => {}); }
+  }
+
+  function shareOpen(joke) {
+    if (!joke) return;
+    lastFocus = document.activeElement;
+    shareState = {joke, file:null, busy:false};
+    byId('share-format').hidden = false;
+    byId('share-progress').textContent = '';
+    byId('share-file-actions').hidden = true;
+    const modal = byId('share-modal');
+    modal.classList.add('open');
+    if ('inert' in byId('app')) byId('app').inert = true;
+    byId('share-text').focus();
+  }
+
+  function shareClose() {
+    shareState = null;
+    byId('share-modal').classList.remove('open');
+    if ('inert' in byId('app')) byId('app').inert = false;
+    if (lastFocus) lastFocus.focus();
+  }
+
+  async function shareText() {
+    if (!shareState) return;
+    const joke = shareState.joke;
+    const text = 'Joks #' + joke.id + '\n' + joke.text + '\n\n— Sliktie joki 30+';
+    if (navigator.share) {
+      try { await navigator.share({title:'Sliktais joks',text}); shareClose(); return; }
+      catch (err) { if (err.name === 'AbortError') return; }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
+      else {
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        byId('share-modal').appendChild(temp);
+        temp.select();
+        const copied = document.execCommand('copy');
+        temp.remove();
+        if (!copied) throw new Error('clipboard');
+      }
+      shareClose();
+      showToast('Nokopēts!');
+    } catch (_) { showToast('Neizdevās nokopēt tekstu.'); }
+  }
+
+  async function imageBlob() {
+    const card = byId('joke-card');
+    const scroll = byId('joke-scroll').scrollTop;
+    const canvas = await html2canvas(card, {
+      backgroundColor: getComputedStyle(document.body).backgroundColor,
+      scale: Math.min(window.devicePixelRatio || 1, 2), logging: false,
+      onclone: doc => {
+        const clonedCard = doc.getElementById('joke-card');
+        clonedCard.style.animation = 'none';
+        clonedCard.style.transition = 'none';
+        doc.getElementById('joke-scroll').scrollTop = scroll;
+      }
+    });
+    return new Promise((resolve,reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG')), 'image/png'));
+  }
+
+  async function prepareFile(kind) {
+    const job = shareState;
+    if (!job || job.busy) return;
+    job.busy = true;
+    byId('share-progress').textContent = 'Sagatavo failu…';
+    try {
+      let blob;
+      if (kind === 'audio') {
+        const res = await fetch(audioUrl(job.joke.id));
+        if (!res.ok || !/^audio\/(?:mpeg|mp3)/i.test(res.headers.get('Content-Type') || '')) throw new Error('MP3');
+        blob = await res.blob();
+      } else blob = await imageBlob();
+      if (shareState !== job) return;
+      const name = 'Sliktie-joki-' + job.joke.id + (kind === 'audio' ? '.mp3' : '.png');
+      const type = kind === 'audio' ? 'audio/mpeg' : 'image/png';
+      let file;
+      if (typeof File === 'function') file = new File([blob],name,{type});
+      job.file = {blob,name,file};
+      let supported = false;
+      try { supported = !!(file && navigator.share && navigator.canShare && navigator.canShare({files:[file]})); } catch (_) {}
+      byId('share-file-native').hidden = !supported;
+      byId('share-progress').textContent = kind === 'audio' ? 'MP3 sagatavots oriģinālajā ātrumā.' : 'Kartītes attēls sagatavots.';
+      byId('share-format').hidden = true;
+      byId('share-file-actions').hidden = false;
+      byId(supported ? 'share-file-native' : 'share-file-save').focus();
+    } catch (_) { if (shareState === job) byId('share-progress').textContent = 'Failu neizdevās sagatavot. Pārbaudi savienojumu un mēģini vēlreiz.'; }
+    finally { job.busy = false; }
+  }
+
+  function saveFile() {
+    if (!shareState || !shareState.file) return;
+    const {blob,name} = shareState.file;
+    const a = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    shareClose();
+  }
+
+  async function shareFile() {
+    const job = shareState;
+    if (!job || !job.file || !job.file.file) return;
+    try { await navigator.share({title:'Sliktie joki 30+',files:[job.file.file]}); if (shareState === job) shareClose(); }
+    catch (err) { if (shareState === job && err.name !== 'AbortError') byId('share-progress').textContent = 'Pārlūks nevar kopīgot failu. Izvēlies «Lejupielādēt failu».'; }
+  }
+
+  function init() {
+    const preferred = Number(LS.get(rateKey));
+    rate = levels.includes(preferred) ? preferred : 100;
+    const storedVoice = LS.get(voiceKey);
+    voice = typeof storedVoice === 'string' && (storedVoice === 'browser' || storedVoice.startsWith('voice:')) ? storedVoice : 'puck';
+    byId('tts-rate').value = rate;
+    byId('tts-rate').addEventListener('change', e => { stop(); const n = Number(e.target.value); if (levels.includes(n)) { rate = n; LS.set(rateKey,n); } });
+    byId('tts-voice').addEventListener('change', e => { stop(); voice=e.target.value; LS.set(voiceKey, voice); });
+    syncVoiceOptions();
+    if (window.speechSynthesis && window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', syncVoiceOptions);
+    updateLabels();
+    byId('tts-preview').addEventListener('click', () => toggle(sample));
+    byId('tts-offline').addEventListener('click', saveOffline);
+    byId('share-cancel').addEventListener('click', shareClose);
+    byId('share-text').addEventListener('click', shareText);
+    byId('share-audio').addEventListener('click', () => prepareFile('audio'));
+    byId('share-image').addEventListener('click', () => prepareFile('image'));
+    byId('share-file-native').addEventListener('click', shareFile);
+    byId('share-file-save').addEventListener('click', saveFile);
+    byId('share-modal').addEventListener('click', e => { if (e.target.id === 'share-modal') shareClose(); });
+    byId('share-modal').addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); shareClose(); }
+      if (e.key !== 'Tab') return;
+      const buttons = Array.from(byId('share-modal').querySelectorAll('button')).filter(b => b.getClientRects().length && !b.disabled);
+      const first = buttons[0], last = buttons[buttons.length-1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+  }
+
+  return {init, stop, toggle, shareOpen, renderOffline};
+})();

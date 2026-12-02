@@ -10,12 +10,12 @@ var CATEGORIES = [
   "Vārdu spēles","Vecums","Veģetārieši"
 ];
 
-// ── Skaņas — 5 identiskas Android v2.3 ──────────────────────────────────
-// Index 0=sparkle, 1=rimshot, 2=chime, 3=drum, 4=whoosh
+// ── Skaņas — 5 identiskas Android 44. būvējumam ──────────────────────────────────
+// Index 0=sparkle, 1=click, 2=rise, 3=drum, 4=whoosh
 var SOUND_FILES = [
   'sounds/sound_1_sparkle.mp3',
-  'sounds/sound_2_rimshot.mp3',
-  'sounds/sound_3_chime.mp3',
+  'sounds/sound_2_click.mp3',
+  'sounds/sound_3_rise.mp3',
   'sounds/sound_4_drum.mp3',
   'sounds/sound_5_whoosh.mp3'
 ];
@@ -415,6 +415,7 @@ function applyFilter(query, cat) {
   }
 
   if (!state.filteredJokes.length) {
+    stopReading();
     el.jokeNumber.textContent = '';
     el.jokeText.textContent = 'Pēc šī vaicājuma nekas neuzpeldēja. Pamēģini īsāku sakni vai | starp vārdiem.';
   } else if (!hasCurrentInFiltered) {
@@ -427,81 +428,11 @@ function applyFilter(query, cat) {
   updateStatus();
 }
 
-// ── v2.6: TTS — lasīšana skaļi (Web Speech API, ES5) ──────────────────────
-var TTS_READ_LABEL  = 'Nolasi man skaļi!';
-var TTS_STOP_LABEL  = 'Aptur lasīšanu';
-
-function ttsSupported() {
-  return typeof window.speechSynthesis !== 'undefined'
-      && typeof window.speechSynthesis.speak === 'function';
-}
-
-// Izvēlas latviešu balsi, ja pieejama; citādi pārlūka noklusējumu
-function pickLvVoice() {
-  try {
-    var voices = window.speechSynthesis.getVoices();
-    for (var i = 0; i < voices.length; i++) {
-      var lang = (voices[i].lang || '').toLowerCase();
-      if (lang.indexOf('lv') === 0) return voices[i];
-    }
-  } catch (e) {}
-  return null;
-}
-
-function stopReading() {
-  if (ttsSupported()) {
-    try { window.speechSynthesis.cancel(); } catch (e) {}
-  }
-  if (el.btnTts) {
-    el.btnTts.textContent = TTS_READ_LABEL;
-    setClass(el.btnTts, 'reading', false);
-  }
-}
+// ── Puck audio and the optional Latvian browser voice ─────────────────────
+function stopReading() { PwaVoice.stop(); }
 
 function toggleReadAloud() {
-  if (!ttsSupported()) {
-    el.btnTts.textContent = 'Balss nav pieejama';
-    return;
-  }
-  // Atkārtots klikšķis — aptur
-  if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-    stopReading();
-    return;
-  }
-  if (!state.currentJoke) return;
-  var readable = buildReadableText(state.currentJoke.text);
-  if (!readable) return;
-
-  var u = new SpeechSynthesisUtterance(readable);
-  var voice = pickLvVoice();
-  if (voice) {
-    u.voice = voice;
-    u.lang  = voice.lang;
-  } else {
-    u.lang = 'lv-LV'; // pārlūks izvēlēsies tuvāko balsi
-  }
-  u.rate = 1.0;
-  u.onend   = function() { stopReading(); };
-  u.onerror = function() { stopReading(); };
-
-  el.btnTts.textContent = TTS_STOP_LABEL;
-  setClass(el.btnTts, 'reading', true);
-  try { window.speechSynthesis.cancel(); } catch (e) {}
-  window.speechSynthesis.speak(u);
-}
-
-// Noņem kategoriju ievadus (Citāti /…/, Nezināmie fakti:, Laikmetīgais kino:,
-// Tautas gudrības: utt.) — lasa tikai pašu joku, kas redzams pamatekrānā
-function buildReadableText(text) {
-    // v2.7: lasām pilnīgi visu tekstu, ieskaitot virsrakstus un atribūcijas
-    var lines = String(text || '').split('\n');
-    var out = [];
-    for (var i = 0; i < lines.length; i++) {
-        var line = lines[i].replace(/\s+/g, ' ').trim();
-        if (!line) continue;
-        out.push(line);
-    }
-    return out.join(' ');
+  if (state.currentJoke && state.filteredJokes.length) PwaVoice.toggle(state.currentJoke.id);
 }
 
 function renderJoke(joke, animate) {
@@ -591,7 +522,7 @@ function setClass(elem, cls, on) {
 }
 
 function switchMode(mode) {
-  if (mode !== 'MAIN') stopReading();
+  if (mode !== 'MAIN' || state.mode === 'SETTINGS') stopReading();
   state.mode = mode;
   var isMain     = mode === 'MAIN';
   var isResults  = mode === 'RESULTS';
@@ -618,6 +549,7 @@ function switchMode(mode) {
     refreshList();
   }
   if (isSettings) {
+    PwaVoice.renderOffline().catch(function() {});
     buildSoundChips();
     renderSoundToggle();
     renderFontLabel();
@@ -801,26 +733,8 @@ function toggleFavorite() {
 
 // ── Share ─────────────────────────────────────────────────────────────────
 function shareJoke() {
-  if (!state.currentJoke) return;
-  var text = 'Joks #' + state.currentJoke.id + '\n' + state.currentJoke.text + '\n\n— Sliktie joki 30+';
-  if (navigator.share) {
-    try { navigator.share({ title: 'Sliktais joks', text: text }); } catch (e) {}
-  } else if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(function() { showToast('Nokopēts!'); });
-  } else {
-    // Fallback vecajiem pārlūkiem
-    try {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      showToast('Nokopēts!');
-    } catch (e) {}
-  }
+  if (!state.currentJoke || !state.filteredJokes.length) return;
+  PwaVoice.shareOpen(state.currentJoke);
   haptic();
 }
 
@@ -881,6 +795,7 @@ function on(elem, evt, fn) {
 // ── Init ──────────────────────────────────────────────────────────────────
 function init() {
   initEl();
+  PwaVoice.init();
   state.allJokes = JOKES_DATA;
   var lastId = loadPrefs();
   state.filteredJokes = state.allJokes.slice();
@@ -911,7 +826,7 @@ function init() {
   updateStatus();
 
   if ('serviceWorker' in navigator) {
-    try { navigator.serviceWorker.register('sw.js'); } catch (e) {}
+    navigator.serviceWorker.register('sw.js').catch(function() {});
   }
   maybeShowIosHint();
 

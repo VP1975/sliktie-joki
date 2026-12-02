@@ -1,62 +1,92 @@
-const CACHE = 'sliktie-joki-v12';
-const BASE = '/sliktie-joki';
+importScripts('puck-index.js?v=44');
+const CACHE = 'sliktie-joki-v13';
+const VOICE_CACHE = 'sliktie-joki-voice-44';
+const SCOPE = new URL(self.registration.scope);
+const VOICE_PATH = new URL('tts-puck-44/', SCOPE).pathname;
 const ASSETS = [
-  BASE + '/',
-  BASE + '/index.html',
-  BASE + '/style.css',
-  BASE + '/app.js',
-  BASE + '/jokes-data.js',
-  BASE + '/manifest.json',
-  BASE + '/icon-192.png',
-  BASE + '/icon-512.png',
-  BASE + '/sounds/joke_reveal.mp3',
-  BASE + '/sounds/sound_1_sparkle.mp3',
-  BASE + '/sounds/sound_2_click.mp3',
-  BASE + '/sounds/sound_2_rimshot.mp3',
-  BASE + '/sounds/sound_2_typewriter.mp3',
-  BASE + '/sounds/sound_3_boing.mp3',
-  BASE + '/sounds/sound_3_chime.mp3',
-  BASE + '/sounds/sound_3_laser.mp3',
-  BASE + '/sounds/sound_3_rise.mp3',
-  BASE + '/sounds/sound_4_ding.mp3',
-  BASE + '/sounds/sound_4_drum.mp3',
-  BASE + '/sounds/sound_4_pop.mp3',
-  BASE + '/sounds/sound_5_whoosh.mp3',
-];
+  '', 'index.html', 'style.css?v=44', 'app.js?v=44', 'jokes-data.js?v=44',
+  'read-aloud-data.js?v=44', 'puck-index.js?v=44', 'pwa-voice.js?v=44', 'html2canvas-1.4.1.min.js',
+  'manifest.json', 'icon-192.png', 'icon-512.png',
+  'sounds/joke_reveal.mp3', 'sounds/sound_1_sparkle.mp3', 'sounds/sound_2_click.mp3',
+  'sounds/sound_2_rimshot.mp3', 'sounds/sound_2_typewriter.mp3', 'sounds/sound_3_boing.mp3',
+  'sounds/sound_3_chime.mp3', 'sounds/sound_3_laser.mp3', 'sounds/sound_3_rise.mp3',
+  'sounds/sound_4_ding.mp3', 'sounds/sound_4_drum.mp3', 'sounds/sound_4_pop.mp3',
+  'sounds/sound_5_whoosh.mp3'
+].map(path => new Request(new URL(path, SCOPE), {cache:'reload'}));
 
-self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(CACHE)
-      .then(c => c.addAll(ASSETS))
-      .then(() => self.skipWaiting())
-  );
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 
-self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k.startsWith('sliktie-joki-') && k !== CACHE).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => /^sliktie-joki-v\d+$/.test(k) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-self.addEventListener('fetch', e => {
-  // Tikai GET pieprasījumi
-  if (e.request.method !== 'GET') return;
-  // Izlaižam Telegram API pieprasījumus
-  if (e.request.url.includes('api.telegram.org')) return;
+function audioResponse(blob, range) {
+  const headers = {'Content-Type':'audio/mpeg','Accept-Ranges':'bytes','Content-Length':String(blob.size)};
+  if (!range) return new Response(blob,{headers});
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(range);
+  const invalid = () => new Response(null,{status:416,headers:{'Content-Range':'bytes */'+blob.size}});
+  if (!match || (!match[1] && !match[2])) return invalid();
+  const start = match[1] ? Number(match[1]) : Math.max(0, blob.size - Number(match[2]));
+  const end = match[1] && match[2] ? Math.min(Number(match[2]),blob.size-1) : blob.size-1;
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start >= blob.size || start > end) return invalid();
+  headers['Content-Length'] = String(end-start+1);
+  headers['Content-Range'] = 'bytes '+start+'-'+end+'/'+blob.size;
+  return new Response(blob.slice(start,end+1),{status:206,headers});
+}
 
-  e.respondWith(
-    caches.match(e.request).then(cached => {
-      if (cached) return cached;
-      return fetch(e.request).then(response => {
-        // Saglabājam kešā tikai veiksmīgas atbildes
-        if (response && response.status === 200 && response.type === 'basic') {
-          const clone = response.clone();
-          caches.open(CACHE).then(c => c.put(e.request, clone));
-        }
-        return response;
-      }).catch(() => cached);
-    })
-  );
+async function serveVoice(request, url, item) {
+  const [pack, start, size] = item;
+  const packUrl = new URL('puck44-'+pack+'.mp3',SCOPE).href;
+  const range = request.headers.get('Range');
+  let cache, stored, full;
+  try {
+    cache = await caches.open(VOICE_CACHE);
+    stored = await cache.match(url.href);
+    if (!stored) full = await cache.match(packUrl);
+  } catch (_) {}
+  if (stored) return audioResponse(await stored.blob(),range);
+  if (full) return audioResponse((await full.blob()).slice(start,start+size),range);
+  try {
+    const end = start+size-1;
+    const response = await fetch(packUrl,{headers:{Range:'bytes='+start+'-'+end},signal:request.signal});
+    let data;
+    if (response.status === 206 && response.headers.get('Content-Range') === 'bytes '+start+'-'+end+'/'+PUCK_PACK_SIZES[pack]) {
+      data = await response.blob();
+    } else if (response.status === 200) {
+      // Some static servers ignore Range. Accept only a complete pack of the expected size.
+      const file = await response.blob();
+      if (file.size !== PUCK_PACK_SIZES[pack]) throw new Error('Audio pack length');
+      data = file.slice(start,start+size);
+      if (cache) try { await cache.put(packUrl,audioResponse(file)); } catch (_) {}
+    } else throw new Error('Audio pack response');
+    if (data.size !== size) throw new Error('MP3 segment length');
+    if (cache && response.status === 206) try { await cache.put(url.href,audioResponse(data)); } catch (_) {}
+    return audioResponse(data,range);
+  } catch (_) { return new Response(null,{status:503}); }
+}
+
+async function serveApp(request) {
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(request,{ignoreSearch:request.mode === 'navigate'});
+  if (cached) return cached;
+  try { return await fetch(request); }
+  catch (_) {
+    if (request.mode === 'navigate') return await cache.match(new URL('index.html',SCOPE));
+    return new Response(null,{status:503});
+  }
+}
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  const url = new URL(req.url);
+  // Contact submissions and navigation outside this app retain their normal behavior.
+  if (req.method !== 'GET' || url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)) return;
+  const match = url.pathname.startsWith(VOICE_PATH) && /^(\d+|sample)\.mp3$/.exec(url.pathname.slice(VOICE_PATH.length));
+  if (match && Object.prototype.hasOwnProperty.call(PUCK_INDEX,match[1])) {
+    event.respondWith(serveVoice(req,url,PUCK_INDEX[match[1]]));
+  } else if (req.mode === 'navigate' || ASSETS.some(asset => asset.url === url.href)) {
+    event.respondWith(serveApp(req));
+  }
 });

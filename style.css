@@ -808,3 +808,31 @@ html, body {
 ::-webkit-scrollbar { width: 3px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--outline); border-radius: 4px; }
+
+/* Balss iestatījumi un kopīgošanas izvēles. */
+.tts-select {
+  align-self: stretch;
+  min-height: 40px;
+  margin-top: 6px;
+  padding: 6px 14px;
+  border: 2px solid var(--outline);
+  border-radius: var(--radius-btn);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+#tts-rate { width: min(100%, 180px); }
+#tts-offline-status { margin: 8px 0 4px; line-height: 1.4; }
+#share-modal .modal-sheet {
+  background: var(--surface-2);
+  border: 1px solid var(--outline);
+  padding: 16px 24px calc(var(--safe-bot) + 16px);
+  max-height: 90vh;
+  overflow: auto;
+}
+#share-modal [hidden] { display: none !important; }
+#share-title { font-size: 17px; text-align: center; }
+#share-progress { margin-top: 9px; color: var(--text-2); font-size: 14px; }
+#share-progress:empty { margin-top: 0; }
