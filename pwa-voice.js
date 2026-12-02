@@ -215,15 +215,24 @@ const PwaVoice = (() => {
 
   async function imageBlob() {
     const card = byId('joke-card');
-    const scroll = byId('joke-scroll').scrollTop;
+    const width = card.getBoundingClientRect().width;
     const canvas = await html2canvas(card, {
       backgroundColor: getComputedStyle(document.body).backgroundColor,
       scale: Math.min(window.devicePixelRatio || 1, 2), logging: false,
       onclone: doc => {
         const clonedCard = doc.getElementById('joke-card');
-        clonedCard.style.animation = 'none';
-        clonedCard.style.transition = 'none';
-        doc.getElementById('joke-scroll').scrollTop = scroll;
+        const text = doc.getElementById('joke-scroll');
+        doc.getElementById('card-actions').remove();
+        // Capture an unconstrained card, not the visible portion of a scrolling screen.
+        doc.body.appendChild(clonedCard);
+        Object.assign(clonedCard.style, {
+          position: 'absolute', top: '0', left: '0', width: width + 'px', height: 'auto',
+          maxHeight: 'none', margin: '0', paddingBottom: '20px',
+          animation: 'none', transition: 'none', opacity: '1', transform: 'none'
+        });
+        Object.assign(text.style, {flex: 'none', height: 'auto', maxHeight: 'none', overflow: 'visible'});
+        text.scrollTop = 0;
+        doc.getElementById('joke-text').style.overflowWrap = 'break-word';
       }
     });
     return new Promise((resolve,reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG')), 'image/png'));
