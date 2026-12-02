@@ -1,11 +1,12 @@
-importScripts('puck-index.js?v=44');
-const CACHE = 'sliktie-joki-v13';
+importScripts('puck-index.js?v=44', 'puck-corrections.js?v=46');
+const CACHE = 'sliktie-joki-v15';
 const VOICE_CACHE = 'sliktie-joki-voice-44';
 const SCOPE = new URL(self.registration.scope);
 const VOICE_PATH = new URL('tts-puck-44/', SCOPE).pathname;
 const ASSETS = [
   '', 'index.html', 'style.css?v=44', 'app.js?v=44', 'jokes-data.js?v=44',
-  'read-aloud-data.js?v=44', 'puck-index.js?v=44', 'pwa-voice.js?v=44', 'html2canvas-1.4.1.min.js',
+  'read-aloud-data.js?v=46', 'puck-index.js?v=44', 'puck-corrections.js?v=46',
+  'pwa-voice.js?v=46', 'html2canvas-1.4.1.min.js',
   'manifest.json', 'icon-192.png', 'icon-512.png',
   'sounds/joke_reveal.mp3', 'sounds/sound_1_sparkle.mp3', 'sounds/sound_2_click.mp3',
   'sounds/sound_2_rimshot.mp3', 'sounds/sound_2_typewriter.mp3', 'sounds/sound_3_boing.mp3',
@@ -38,12 +39,16 @@ function audioResponse(blob, range) {
 
 async function serveVoice(request, url, item) {
   const [pack, start, size] = item;
-  const packUrl = new URL('puck44-'+pack+'.mp3',SCOPE).href;
+  const corrected = pack === 4;
+  const packUrl = new URL(corrected ? 'puck46-full.mp3' : 'puck44-'+pack+'.mp3',SCOPE).href;
+  const packSize = corrected ? PUCK_CORRECTIONS_SIZE : PUCK_PACK_SIZES[pack];
+  const clipKey = new URL(url.pathname, SCOPE);
+  if (corrected) clipKey.searchParams.set('rev', '46');
   const range = request.headers.get('Range');
   let cache, stored, full;
   try {
     cache = await caches.open(VOICE_CACHE);
-    stored = await cache.match(url.href);
+    stored = await cache.match(clipKey.href);
     if (!stored) full = await cache.match(packUrl);
   } catch (_) {}
   if (stored) return audioResponse(await stored.blob(),range);
@@ -52,17 +57,17 @@ async function serveVoice(request, url, item) {
     const end = start+size-1;
     const response = await fetch(packUrl,{headers:{Range:'bytes='+start+'-'+end},signal:request.signal});
     let data;
-    if (response.status === 206 && response.headers.get('Content-Range') === 'bytes '+start+'-'+end+'/'+PUCK_PACK_SIZES[pack]) {
+    if (response.status === 206 && response.headers.get('Content-Range') === 'bytes '+start+'-'+end+'/'+packSize) {
       data = await response.blob();
     } else if (response.status === 200) {
       // Some static servers ignore Range. Accept only a complete pack of the expected size.
       const file = await response.blob();
-      if (file.size !== PUCK_PACK_SIZES[pack]) throw new Error('Audio pack length');
+      if (file.size !== packSize) throw new Error('Audio pack length');
       data = file.slice(start,start+size);
       if (cache) try { await cache.put(packUrl,audioResponse(file)); } catch (_) {}
     } else throw new Error('Audio pack response');
     if (data.size !== size) throw new Error('MP3 segment length');
-    if (cache && response.status === 206) try { await cache.put(url.href,audioResponse(data)); } catch (_) {}
+    if (cache && response.status === 206) try { await cache.put(clipKey.href,audioResponse(data)); } catch (_) {}
     return audioResponse(data,range);
   } catch (_) { return new Response(null,{status:503}); }
 }
@@ -85,7 +90,7 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET' || url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)) return;
   const match = url.pathname.startsWith(VOICE_PATH) && /^(\d+|sample)\.mp3$/.exec(url.pathname.slice(VOICE_PATH.length));
   if (match && Object.prototype.hasOwnProperty.call(PUCK_INDEX,match[1])) {
-    event.respondWith(serveVoice(req,url,PUCK_INDEX[match[1]]));
+    event.respondWith(serveVoice(req,url,PUCK_CORRECTIONS[match[1]] || PUCK_INDEX[match[1]]));
   } else if (req.mode === 'navigate' || ASSETS.some(asset => asset.url === url.href)) {
     event.respondWith(serveApp(req));
   }

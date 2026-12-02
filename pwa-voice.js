@@ -1,11 +1,15 @@
-/* global READ_ALOUD_DATA, JOKES_DATA, LS, showToast, html2canvas, PUCK_PACK_SIZES */
+/* global READ_ALOUD_DATA, JOKES_DATA, LS, showToast, html2canvas, PUCK_PACK_SIZES, PUCK_CORRECTIONS_SIZE, PUCK_CORRECTIONS */
 'use strict';
 
 const PwaVoice = (() => {
   const levels = [100, 90, 80, 70, 60];
   const base = new URL('tts-puck-44/', document.baseURI);
   const cacheName = 'sliktie-joki-voice-44';
-  const completeMarker = new URL('complete', base).href;
+  const completeMarker = new URL('complete-46', base).href;
+  const previousMarker = new URL('complete', base).href;
+  const packages = PUCK_PACK_SIZES.map((size,i) => ['puck44-' + i + '.mp3',size]);
+  packages.push(['puck46-full.mp3',PUCK_CORRECTIONS_SIZE]);
+  const packageUrl = name => new URL('../' + name,base).href;
   const rateKey = 'tts_rate_percent';
   const voiceKey = 'tts_voice_web';
   const byId = id => document.getElementById(id);
@@ -18,7 +22,11 @@ const PwaVoice = (() => {
   let rate = 100;
   let voice = 'puck';
 
-  function audioUrl(id) { return new URL(id + '.mp3', base).href; }
+  function audioUrl(id) {
+    const url = new URL(id + '.mp3', base);
+    if (PUCK_CORRECTIONS[id]) url.searchParams.set('rev', '46');
+    return url.href;
+  }
 
   function voices() {
     return window.speechSynthesis ? window.speechSynthesis.getVoices().filter(v => /^lv(?:[-_]|$)/i.test(v.lang)) : [];
@@ -124,10 +132,13 @@ const PwaVoice = (() => {
       return;
     }
     if (saving) return;
-    const ready = Boolean(await (await caches.open(cacheName)).match(completeMarker));
+    const cache = await caches.open(cacheName);
+    const ready = Boolean(await cache.match(completeMarker));
+    const needsUpdate = !ready && Boolean(await cache.match(previousMarker));
+    const mb = Math.ceil((needsUpdate ? PUCK_CORRECTIONS_SIZE : packages.reduce((n,[,size]) => n+size,0)) / 1000000);
     if (saving) return;
-    btn.textContent = ready ? 'Pārbaudīt bezsaistes audio' : 'Lejupielādēt Puck audio bezsaistē';
-    status.textContent = ready ? 'Visi Puck ieraksti saglabāti šajā pārlūkā.' : 'Aptuveni 41 MB. Lejupielādē vienreiz, vēlams Wi‑Fi tīklā.';
+    btn.textContent = ready ? 'Pārbaudīt bezsaistes audio' : (needsUpdate ? 'Atjaunināt Puck audio bezsaistē' : 'Lejupielādēt Puck audio bezsaistē');
+    status.textContent = ready ? 'Visi Puck ieraksti saglabāti šajā pārlūkā.' : 'Aptuveni ' + mb + ' MB. Lejupielādē vienreiz, vēlams Wi‑Fi tīklā.';
   }
 
   async function saveOffline() {
@@ -139,7 +150,7 @@ const PwaVoice = (() => {
     const btn = byId('tts-offline');
     const status = byId('tts-offline-status');
     const controller = new AbortController();
-    const total = PUCK_PACK_SIZES.reduce((a,b) => a+b,0);
+    const total = packages.reduce((n,[,size]) => n+size,0);
     let done = 0;
     saving = true;
     download = controller;
@@ -148,9 +159,8 @@ const PwaVoice = (() => {
     try {
       const cache = await caches.open(cacheName);
       await cache.delete(completeMarker);
-      for (let i = 0; i < PUCK_PACK_SIZES.length; i++) {
-        const url = new URL('../puck44-' + i + '.mp3',base).href;
-        const size = PUCK_PACK_SIZES[i];
+      for (const [name,size] of packages) {
+        const url = packageUrl(name);
         const cached = await cache.match(url);
         if (!cached) {
           const response = await fetch(url,{signal:controller.signal});
@@ -215,15 +225,24 @@ const PwaVoice = (() => {
 
   async function imageBlob() {
     const card = byId('joke-card');
-    const scroll = byId('joke-scroll').scrollTop;
+    const width = card.getBoundingClientRect().width;
     const canvas = await html2canvas(card, {
       backgroundColor: getComputedStyle(document.body).backgroundColor,
       scale: Math.min(window.devicePixelRatio || 1, 2), logging: false,
       onclone: doc => {
         const clonedCard = doc.getElementById('joke-card');
-        clonedCard.style.animation = 'none';
-        clonedCard.style.transition = 'none';
-        doc.getElementById('joke-scroll').scrollTop = scroll;
+        const text = doc.getElementById('joke-scroll');
+        doc.getElementById('card-actions').remove();
+        // Capture an unconstrained card, not the visible portion of a scrolling screen.
+        doc.body.appendChild(clonedCard);
+        Object.assign(clonedCard.style, {
+          position: 'absolute', top: '0', left: '0', width: width + 'px', height: 'auto',
+          maxHeight: 'none', margin: '0', paddingBottom: '20px',
+          animation: 'none', transition: 'none', opacity: '1', transform: 'none'
+        });
+        Object.assign(text.style, {flex: 'none', height: 'auto', maxHeight: 'none', overflow: 'visible'});
+        text.scrollTop = 0;
+        doc.getElementById('joke-text').style.overflowWrap = 'break-word';
       }
     });
     return new Promise((resolve,reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG')), 'image/png'));
