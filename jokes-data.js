@@ -1293,7 +1293,7 @@ const JOKES_DATA = [
 {"id":1292,"text":"Tev labāk patīk ja Tevi sauc mīļais vai dārgais?\nIedzert...!","cat":"Absurdie joki"},
 {"id":1293,"text":"Citāti:\n/ Andris Kivičs /\nDaudziem mana vecuma cilvēkiem ir tikpat gadu, cik man!","cat":"Citāti"},
 {"id":1294,"text":"Kā ievietot 4 ziloņus automašīnā MINI?\nDivus priekšā, divus aizmugurē!\nKā zināt, ka baznīcā ir 8 ziloņi?\nPie ieejas stāv divi MINI!","cat":"Absurdie joki"},
-{"id":1295,"text":"Kas kopīgs Glorijas Gevcovas vagīnai un maksājuma karšu terminālim?\nKatrs gribētājs var savējo ielikt...","cat":"Sekss"},
+{"id":1295,"text":"Kas kopīgs Glorijas Grevcovas vagīnai un maksājuma karšu terminālim?\nKatrs gribētājs var savējo ielikt...","cat":"Sekss"},
 {"id":1296,"text":"Senlatviešu dievības:\nKrauze - Latvijas valsts mežu māte.","cat":"Senlatviešu dievības"},
 {"id":1297,"text":"Senlatviešu dievības:\nVecais sprūds - Dona operators Latgalē.","cat":"Senlatviešu dievības"},
 {"id":1298,"text":"Kas kopīgs iešanai pa virvi un minetam armijā?\nUz leju labāk neskatīties!","cat":"Kas kopīgs?"},

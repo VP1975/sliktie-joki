@@ -1,12 +1,12 @@
-importScripts('puck-index.js?v=44', 'puck-corrections.js?v=46', 'puck-pronunciation.js?v=47');
-const CACHE = 'sliktie-joki-v16';
+importScripts('puck-index.js?v=44', 'puck-corrections.js?v=46', 'puck-pronunciation.js?v=47', 'puck-revision48.js?v=48');
+const CACHE = 'sliktie-joki-v17';
 const VOICE_CACHE = 'sliktie-joki-voice-44';
 const SCOPE = new URL(self.registration.scope);
 const VOICE_PATH = new URL('tts-puck-44/', SCOPE).pathname;
 const ASSETS = [
-  '', 'index.html', 'style.css?v=44', 'app.js?v=44', 'jokes-data.js?v=44',
-  'read-aloud-data.js?v=47', 'puck-index.js?v=44', 'puck-corrections.js?v=46', 'puck-pronunciation.js?v=47',
-  'pwa-voice.js?v=47', 'html2canvas-1.4.1.min.js',
+  '', 'index.html', 'style.css?v=44', 'app.js?v=44', 'jokes-data.js?v=48',
+  'read-aloud-data.js?v=48', 'puck-index.js?v=44', 'puck-corrections.js?v=46', 'puck-pronunciation.js?v=47',
+  'puck-revision48.js?v=48', 'pwa-voice.js?v=48', 'html2canvas-1.4.1.min.js',
   'manifest.json', 'icon-192.png', 'icon-512.png',
   'sounds/joke_reveal.mp3', 'sounds/sound_1_sparkle.mp3', 'sounds/sound_2_click.mp3',
   'sounds/sound_2_rimshot.mp3', 'sounds/sound_2_typewriter.mp3', 'sounds/sound_3_boing.mp3',
@@ -39,13 +39,14 @@ function audioResponse(blob, range) {
 
 async function serveVoice(request, url, item) {
   const [pack, start, size] = item;
+  const revision48 = pack === -1;
   const latest = pack >= 5;
   const corrected = pack === 4;
-  const packName = latest ? PUCK_PRONUNCIATION_PACKS[pack-5][0] : corrected ? 'puck46-full.mp3' : 'puck44-'+pack+'.mp3';
-  const packSize = latest ? PUCK_PRONUNCIATION_PACKS[pack-5][1] : corrected ? PUCK_CORRECTIONS_SIZE : PUCK_PACK_SIZES[pack];
+  const packName = revision48 ? 'puck48-pron.mp3' : latest ? PUCK_PRONUNCIATION_PACKS[pack-5][0] : corrected ? 'puck46-full.mp3' : 'puck44-'+pack+'.mp3';
+  const packSize = revision48 ? PUCK_REV48_SIZE : latest ? PUCK_PRONUNCIATION_PACKS[pack-5][1] : corrected ? PUCK_CORRECTIONS_SIZE : PUCK_PACK_SIZES[pack];
   const packUrl = new URL(packName,SCOPE).href;
   const clipKey = new URL(url.pathname, SCOPE);
-  if (latest || corrected) clipKey.searchParams.set('rev', latest ? '47' : '46');
+  if (revision48 || latest || corrected) clipKey.searchParams.set('rev', revision48 ? '48' : latest ? '47' : '46');
   const range = request.headers.get('Range');
   let cache, stored, full;
   try {
@@ -92,7 +93,7 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET' || url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)) return;
   const match = url.pathname.startsWith(VOICE_PATH) && /^(\d+|sample)\.mp3$/.exec(url.pathname.slice(VOICE_PATH.length));
   if (match && Object.prototype.hasOwnProperty.call(PUCK_INDEX,match[1])) {
-    event.respondWith(serveVoice(req,url,PUCK_PRONUNCIATION[match[1]] || PUCK_CORRECTIONS[match[1]] || PUCK_INDEX[match[1]]));
+    event.respondWith(serveVoice(req,url,(PUCK_REV48[match[1]] && [-1, ...PUCK_REV48[match[1]]]) || PUCK_PRONUNCIATION[match[1]] || PUCK_CORRECTIONS[match[1]] || PUCK_INDEX[match[1]]));
   } else if (req.mode === 'navigate' || ASSETS.some(asset => asset.url === url.href)) {
     event.respondWith(serveApp(req));
   }

@@ -1,14 +1,14 @@
-/* global READ_ALOUD_DATA, JOKES_DATA, LS, showToast, html2canvas, PUCK_PACK_SIZES, PUCK_CORRECTIONS_SIZE, PUCK_CORRECTIONS, PUCK_PRONUNCIATION_PACKS, PUCK_PRONUNCIATION */
+/* global READ_ALOUD_DATA, JOKES_DATA, LS, showToast, html2canvas, PUCK_PACK_SIZES, PUCK_CORRECTIONS_SIZE, PUCK_CORRECTIONS, PUCK_PRONUNCIATION_PACKS, PUCK_PRONUNCIATION, PUCK_REV48, PUCK_REV48_SIZE */
 'use strict';
 
 const PwaVoice = (() => {
   const levels = [100, 90, 80, 70, 60];
   const base = new URL('tts-puck-44/', document.baseURI);
   const cacheName = 'sliktie-joki-voice-44';
-  const completeMarker = new URL('complete-47', base).href;
-  const previousMarkers = ['complete-46', 'complete'].map(name => new URL(name,base).href);
+  const completeMarker = new URL('complete-48', base).href;
+  const previousMarkers = ['complete-47', 'complete-46', 'complete'].map(name => new URL(name,base).href);
   const packages = PUCK_PACK_SIZES.map((size,i) => ['puck44-' + i + '.mp3',size]);
-  packages.push(['puck46-full.mp3',PUCK_CORRECTIONS_SIZE], ...PUCK_PRONUNCIATION_PACKS);
+  packages.push(['puck46-full.mp3',PUCK_CORRECTIONS_SIZE], ...PUCK_PRONUNCIATION_PACKS, ['puck48-pron.mp3', PUCK_REV48_SIZE]);
   const packageUrl = name => new URL('../' + name,base).href;
   const rateKey = 'tts_rate_percent';
   const voiceKey = 'tts_voice_web';
@@ -24,7 +24,8 @@ const PwaVoice = (() => {
 
   function audioUrl(id) {
     const url = new URL(id + '.mp3', base);
-    if (PUCK_PRONUNCIATION[id]) url.searchParams.set('rev', '47');
+    if (PUCK_REV48[id]) url.searchParams.set('rev', '48');
+    else if (PUCK_PRONUNCIATION[id]) url.searchParams.set('rev', '47');
     else if (PUCK_CORRECTIONS[id]) url.searchParams.set('rev', '46');
     return url.href;
   }
