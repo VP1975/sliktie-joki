@@ -1235,7 +1235,7 @@ const JOKES_DATA = [
 {"id":1234,"text":"Tautas gudrības:\nJa dāmai galva sāp pēc seksa, nevis pirms, tad gulta ir bijusi pārāk īsa.","cat":"Tautas gudrības"},
 {"id":1235,"text":"Kas ir Šveices lielākais plus?\nTās karogs.","cat":"Vārdu spēles"},
 {"id":1236,"text":"Ienāk skelets bārā: man, lūdzu, divas Užavas un lupatu.","cat":"Absurdie joki"},
-{"id":1237,"text":"Tu zini, kāda ir atšķirība starp cēzara salātiem un minetu?\nPaēdam kopā?!","cat":"Sekss"},
+{"id":1237,"text":"Tu zini, kāda ir atšķirība starp cēzara salātiem un minetu?\nNē!\nPaēdam kopā?!","cat":"Sekss"},
 {"id":1238,"text":"Es uztraucos par savu kalendāru, jo tā dienas ir skaitītas...","cat":"Absurdie joki"},
 {"id":1239,"text":"Kā jutās Alesandro Volta, kad atklāja nepārtrauktu elektrisko strāvu?\nViņš bija šokēts!","cat":"Vārdu spēles"},
 {"id":1240,"text":"Laikmetīgais sports:\nČaka ielas čempionāts čupa-čupu sūkāšanā uz laiku.","cat":"Laikmetīgie..."},
