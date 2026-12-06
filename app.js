@@ -354,7 +354,14 @@ function stem(word) {
   return w;
 }
 
-function matchesQuery(jokeText, query) {
+function exactJokeId(query) {
+  var m = /^#?([0-9]+)$/.exec((query || "").trim());
+  if (!m) return null;
+  var n = Number(m[1]);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+function matchesQuery(joke, query) {
   if (!query) return true;
   var parts = query.split('|');
   var filtered = [];
@@ -365,14 +372,18 @@ function matchesQuery(jokeText, query) {
   if (!filtered.length) return true;
 
   for (var pi = 0; pi < filtered.length; pi++) {
-    var words = normalizeLv(filtered[pi]).split(' ');
+    var branch = filtered[pi];
+    var id = exactJokeId(branch);
+    if (id !== null && id === joke.id) return true;
+    if (/^#[0-9]+$/.test(branch)) continue;
+    var words = normalizeLv(branch).split(' ');
     var stems = [];
     for (var wi = 0; wi < words.length; wi++) {
       var st = stem(words[wi]);
       if (st.length >= 2) stems.push(st);
     }
-    if (!stems.length) return true;
-    var norm = normalizeLv(jokeText);
+    if (!stems.length) continue;
+    var norm = normalizeLv(joke.text);
     var allMatch = true;
     for (var si = 0; si < stems.length; si++) {
       if (norm.indexOf(stems[si]) === -1) { allMatch = false; break; }
@@ -388,11 +399,15 @@ function applyFilter(query, cat) {
   if (cat   !== undefined) state.selectedCat = cat;
 
   var filtered = [];
+  var exact = exactJokeId(state.searchQuery);
   for (var i = 0; i < state.allJokes.length; i++) {
     var j = state.allJokes[i];
     var catOk = !state.selectedCat || j.cat === state.selectedCat;
-    var txtOk = matchesQuery(j.text, state.searchQuery);
-    if (catOk && txtOk) filtered.push(j);
+    var txtOk = matchesQuery(j, state.searchQuery);
+    if (catOk && txtOk) {
+      if (j.id === exact) filtered.unshift(j);
+      else filtered.push(j);
+    }
   }
   state.filteredJokes = filtered;
 
@@ -406,7 +421,7 @@ function applyFilter(query, cat) {
   el.btnResetSearch.className = hasFilter ? 'visible' : '';
 
   var hasCurrentInFiltered = false;
-  if (state.currentJoke) {
+  if (state.currentJoke && !(filtered.length && filtered[0].id === exact && state.currentJoke.id !== exact)) {
     for (var k = 0; k < state.filteredJokes.length; k++) {
       if (state.filteredJokes[k].id === state.currentJoke.id) {
         hasCurrentInFiltered = true; break;
@@ -612,7 +627,10 @@ function refreshList() {
     if (state.searchQuery.trim()) {
       var tmp2 = [];
       for (var fj = 0; fj < favs.length; fj++) {
-        if (matchesQuery(favs[fj].text, state.searchQuery)) tmp2.push(favs[fj]);
+        if (matchesQuery(favs[fj], state.searchQuery)) {
+          if (favs[fj].id === exactJokeId(state.searchQuery)) tmp2.unshift(favs[fj]);
+          else tmp2.push(favs[fj]);
+        }
       }
       favs = tmp2;
     }
