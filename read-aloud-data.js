@@ -170,7 +170,7 @@ const READ_ALOUD_DATA = {
 "167":"Pa īstam sievietes iekšējās pasaules skaistumu spēj novērtēt tikai vīrieša loceklis!",
 "168":"Kas kopīgs ar aids slimiem gejiem un aplaupītiem tūristiem? Nepadomāja par drošību!",
 "169":"Kas ir vecas prostitūtas vienīgais orgāns, kurš paliek silts pēc viņas pēkšņas nāves? Pēdējā klienta loceklis!",
-"170":"Kas ir perverts ģitāras skolotājs-pedofīls? tas, kurš rādot mazām meitenēm A stīgu nemanāmi aizķer arī G...",
+"170":"Kas ir perverts ģitāras skolotājs-pedofīls? tas, kurš rādot mazām meitenēm A stīgu nemanāmi aizķer arī Gā...",
 "171":"Kāpēc Tālo Austrumu zemēs vienlaicīgi nemāca jāšanu un seksuālās attiecības? Kamieļi aizņemti!",
 "172":"Kā Jaunzēlandes maori garajā zālē vienmēr atrod aitas? Tām nav iespējams pretoties...",
 "173":"Ar ko atšķiras rozā no violeta? Skatoties cik cieši Tu to sažņaudz!",
