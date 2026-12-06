@@ -1,12 +1,12 @@
-importScripts('puck-index.js?v=44', 'puck-corrections.js?v=46', 'puck-pronunciation.js?v=47', 'puck-revision48.js?v=48', 'puck-revision49.js?v=49', 'puck-revision50.js?v=50', 'puck-revision51.js?v=51', 'puck-revision52.js?v=52', 'puck-revision53.js?v=53', 'puck-revision54.js?v=54', 'puck-revision55.js?v=55');
-const CACHE = 'sliktie-joki-v24';
+importScripts('puck-index.js?v=44', 'puck-corrections.js?v=46', 'puck-pronunciation.js?v=47', 'puck-revision48.js?v=48', 'puck-revision49.js?v=49', 'puck-revision50.js?v=50', 'puck-revision51.js?v=51', 'puck-revision52.js?v=52', 'puck-revision53.js?v=53', 'puck-revision54.js?v=54', 'puck-revision55.js?v=55', 'puck-revision56.js?v=56');
+const CACHE = 'sliktie-joki-v25';
 const VOICE_CACHE = 'sliktie-joki-voice-44';
 const SCOPE = new URL(self.registration.scope);
 const VOICE_PATH = new URL('tts-puck-44/', SCOPE).pathname;
 const ASSETS = [
-  '', 'index.html', 'style.css?v=44', 'app.js?v=44', 'jokes-data.js?v=55',
-  'read-aloud-data.js?v=55', 'puck-index.js?v=44', 'puck-corrections.js?v=46', 'puck-pronunciation.js?v=47',
-  'puck-revision48.js?v=48', 'puck-revision49.js?v=49', 'puck-revision50.js?v=50', 'puck-revision51.js?v=51', 'puck-revision52.js?v=52', 'puck-revision53.js?v=53', 'puck-revision54.js?v=54', 'puck-revision55.js?v=55', 'pwa-voice.js?v=55', 'html2canvas-1.4.1.min.js',
+  '', 'index.html', 'style.css?v=44', 'app.js?v=44', 'jokes-data.js?v=56',
+  'read-aloud-data.js?v=56', 'puck-index.js?v=44', 'puck-corrections.js?v=46', 'puck-pronunciation.js?v=47',
+  'puck-revision48.js?v=48', 'puck-revision49.js?v=49', 'puck-revision50.js?v=50', 'puck-revision51.js?v=51', 'puck-revision52.js?v=52', 'puck-revision53.js?v=53', 'puck-revision54.js?v=54', 'puck-revision55.js?v=55', 'puck-revision56.js?v=56', 'pwa-voice.js?v=56', 'html2canvas-1.4.1.min.js',
   'manifest.json', 'icon-192.png', 'icon-512.png',
   'sounds/joke_reveal.mp3', 'sounds/sound_1_sparkle.mp3', 'sounds/sound_2_click.mp3',
   'sounds/sound_2_rimshot.mp3', 'sounds/sound_2_typewriter.mp3', 'sounds/sound_3_boing.mp3',
@@ -39,6 +39,7 @@ function audioResponse(blob, range) {
 
 async function serveVoice(request, url, item) {
   const [pack, start, size] = item;
+  const revision56 = pack === -9;
   const revision55 = pack === -8;
   const revision54 = pack === -7;
   const revision53 = pack === -6;
@@ -49,11 +50,11 @@ async function serveVoice(request, url, item) {
   const revision48 = pack === -1;
   const latest = pack >= 5;
   const corrected = pack === 4;
-  const packName = revision55 ? 'puck55-pron.mp3' : revision54 ? 'puck54-pron.mp3' : revision53 ? 'puck53-pauses.mp3' : revision52 ? 'puck52-pron.mp3' : revision51 ? 'puck51-pron.mp3' : revision50 ? 'puck50-pron.mp3' : revision49 ? 'puck49-pron.mp3' : revision48 ? 'puck48-pron.mp3' : latest ? PUCK_PRONUNCIATION_PACKS[pack-5][0] : corrected ? 'puck46-full.mp3' : 'puck44-'+pack+'.mp3';
-  const packSize = revision55 ? PUCK_REV55_SIZE : revision54 ? PUCK_REV54_SIZE : revision53 ? PUCK_REV53_SIZE : revision52 ? PUCK_REV52_SIZE : revision51 ? PUCK_REV51_SIZE : revision50 ? PUCK_REV50_SIZE : revision49 ? PUCK_REV49_SIZE : revision48 ? PUCK_REV48_SIZE : latest ? PUCK_PRONUNCIATION_PACKS[pack-5][1] : corrected ? PUCK_CORRECTIONS_SIZE : PUCK_PACK_SIZES[pack];
+  const packName = revision56 ? 'puck56-audio.mp3' : revision55 ? 'puck55-pron.mp3' : revision54 ? 'puck54-pron.mp3' : revision53 ? 'puck53-pauses.mp3' : revision52 ? 'puck52-pron.mp3' : revision51 ? 'puck51-pron.mp3' : revision50 ? 'puck50-pron.mp3' : revision49 ? 'puck49-pron.mp3' : revision48 ? 'puck48-pron.mp3' : latest ? PUCK_PRONUNCIATION_PACKS[pack-5][0] : corrected ? 'puck46-full.mp3' : 'puck44-'+pack+'.mp3';
+  const packSize = revision56 ? PUCK_REV56_SIZE : revision55 ? PUCK_REV55_SIZE : revision54 ? PUCK_REV54_SIZE : revision53 ? PUCK_REV53_SIZE : revision52 ? PUCK_REV52_SIZE : revision51 ? PUCK_REV51_SIZE : revision50 ? PUCK_REV50_SIZE : revision49 ? PUCK_REV49_SIZE : revision48 ? PUCK_REV48_SIZE : latest ? PUCK_PRONUNCIATION_PACKS[pack-5][1] : corrected ? PUCK_CORRECTIONS_SIZE : PUCK_PACK_SIZES[pack];
   const packUrl = new URL(packName,SCOPE).href;
   const clipKey = new URL(url.pathname, SCOPE);
-  if (revision55 || revision54 || revision53 || revision52 || revision51 || revision50 || revision49 || revision48 || latest || corrected) clipKey.searchParams.set('rev', revision55 ? '55' : revision54 ? '54' : revision53 ? '53' : revision52 ? '52' : revision51 ? '51' : revision50 ? '50' : revision49 ? '49' : revision48 ? '48' : latest ? '47' : '46');
+  if (revision56 || revision55 || revision54 || revision53 || revision52 || revision51 || revision50 || revision49 || revision48 || latest || corrected) clipKey.searchParams.set('rev', revision56 ? '56' : revision55 ? '55' : revision54 ? '54' : revision53 ? '53' : revision52 ? '52' : revision51 ? '51' : revision50 ? '50' : revision49 ? '49' : revision48 ? '48' : latest ? '47' : '46');
   const range = request.headers.get('Range');
   let cache, stored, full;
   try {
@@ -100,7 +101,7 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET' || url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)) return;
   const match = url.pathname.startsWith(VOICE_PATH) && /^(\d+|sample)\.mp3$/.exec(url.pathname.slice(VOICE_PATH.length));
   if (match && Object.prototype.hasOwnProperty.call(PUCK_INDEX,match[1])) {
-    event.respondWith(serveVoice(req,url,(PUCK_REV55[match[1]] && [-8, ...PUCK_REV55[match[1]]]) || (PUCK_REV54[match[1]] && [-7, ...PUCK_REV54[match[1]]]) || (PUCK_REV53[match[1]] && [-6, ...PUCK_REV53[match[1]]]) || (PUCK_REV52[match[1]] && [-5, ...PUCK_REV52[match[1]]]) || (PUCK_REV51[match[1]] && [-4, ...PUCK_REV51[match[1]]]) || (PUCK_REV50[match[1]] && [-3, ...PUCK_REV50[match[1]]]) || (PUCK_REV49[match[1]] && [-2, ...PUCK_REV49[match[1]]]) || (PUCK_REV48[match[1]] && [-1, ...PUCK_REV48[match[1]]]) || PUCK_PRONUNCIATION[match[1]] || PUCK_CORRECTIONS[match[1]] || PUCK_INDEX[match[1]]));
+    event.respondWith(serveVoice(req,url,(PUCK_REV56[match[1]] && [-9, ...PUCK_REV56[match[1]]]) || (PUCK_REV55[match[1]] && [-8, ...PUCK_REV55[match[1]]]) || (PUCK_REV54[match[1]] && [-7, ...PUCK_REV54[match[1]]]) || (PUCK_REV53[match[1]] && [-6, ...PUCK_REV53[match[1]]]) || (PUCK_REV52[match[1]] && [-5, ...PUCK_REV52[match[1]]]) || (PUCK_REV51[match[1]] && [-4, ...PUCK_REV51[match[1]]]) || (PUCK_REV50[match[1]] && [-3, ...PUCK_REV50[match[1]]]) || (PUCK_REV49[match[1]] && [-2, ...PUCK_REV49[match[1]]]) || (PUCK_REV48[match[1]] && [-1, ...PUCK_REV48[match[1]]]) || PUCK_PRONUNCIATION[match[1]] || PUCK_CORRECTIONS[match[1]] || PUCK_INDEX[match[1]]));
   } else if (req.mode === 'navigate' || ASSETS.some(asset => asset.url === url.href)) {
     event.respondWith(serveApp(req));
   }
