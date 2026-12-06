@@ -1631,7 +1631,7 @@ const READ_ALOUD_DATA = {
 "1629":"Kāpēc Kivičam seksa laikā bieži ir niezošas un apsārtušas acis? Dēļ piparu gāzes!",
 "1630":"er tē ū zinātnieki ir pierādījuši, ka alkohols satur ļoti daudz sieviešu hormonus. Jo kad vīrieši pārmērīgi lieto alkoholu, tie nespēj normāli pabraukt un gvelž visādas muļķības!",
 "1631":"Kā sauc skaistuma konkursu nedzīvi piedzimušām meitenītēm? Mini-miss-kastītē!",
-"1632":"Kā sauc zemūdens teroristu? Osama svim Ladens.",
+"1632":"Kā sauc visbīstamāko zemūdens teroristu? Osama - Svimm-Ladens!",
 "1633":"Kāpēc Šlesera māte dzemdībās ļoti skaļi kliedza? Jo pamazām sāka nojaust, kas tur beigās iznāks...",
 "1634":"Kāda atšķirība starp bāreņa tēvu un terminatoru? Terminators atgriezīsies!",
 "1635":"Viņa: Mīļais, ja tu guli, nosūti man savus sapņus. Ja smaidi… nosūti smaidu. Ja raudi… nosūti savas asaras. Viņš: diršu tualetē. Ko īsti sūtīt?",

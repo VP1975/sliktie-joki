@@ -1,4 +1,4 @@
-/* global READ_ALOUD_DATA, JOKES_DATA, LS, showToast, html2canvas, PUCK_PACK_SIZES, PUCK_CORRECTIONS_SIZE, PUCK_CORRECTIONS, PUCK_PRONUNCIATION_PACKS, PUCK_PRONUNCIATION, PUCK_REV48, PUCK_REV48_SIZE, PUCK_REV49, PUCK_REV49_SIZE, PUCK_REV50, PUCK_REV50_SIZE, PUCK_REV51, PUCK_REV51_SIZE, PUCK_REV52, PUCK_REV52_SIZE, PUCK_REV53, PUCK_REV53_SIZE, PUCK_REV54, PUCK_REV54_SIZE, PUCK_REV55, PUCK_REV55_SIZE, PUCK_REV56, PUCK_REV56_SIZE, PUCK_REV57, PUCK_REV57_SIZE */
+/* global READ_ALOUD_DATA, JOKES_DATA, LS, showToast, html2canvas, PUCK_PACK_SIZES, PUCK_CORRECTIONS_SIZE, PUCK_CORRECTIONS, PUCK_PRONUNCIATION_PACKS, PUCK_PRONUNCIATION, PUCK_REV48, PUCK_REV48_SIZE, PUCK_REV49, PUCK_REV49_SIZE, PUCK_REV50, PUCK_REV50_SIZE, PUCK_REV51, PUCK_REV51_SIZE, PUCK_REV52, PUCK_REV52_SIZE, PUCK_REV53, PUCK_REV53_SIZE, PUCK_REV54, PUCK_REV54_SIZE, PUCK_REV55, PUCK_REV55_SIZE, PUCK_REV56, PUCK_REV56_SIZE, PUCK_REV57, PUCK_REV57_SIZE, PUCK_REV58, PUCK_REV58_SIZE */
 'use strict';
 
 const PwaVoice = (() => {
@@ -9,10 +9,10 @@ const PwaVoice = (() => {
   };
   const base = new URL('tts-puck-44/', document.baseURI);
   const cacheName = 'sliktie-joki-voice-44';
-  const completeMarker = new URL('complete-57', base).href;
-  const previousMarkers = ['complete-56', 'complete-55', 'complete-54', 'complete-53', 'complete-52', 'complete-51', 'complete-50', 'complete-49', 'complete-48', 'complete-47', 'complete-46', 'complete'].map(name => new URL(name,base).href);
+  const completeMarker = new URL('complete-58', base).href;
+  const previousMarkers = ['complete-57', 'complete-56', 'complete-55', 'complete-54', 'complete-53', 'complete-52', 'complete-51', 'complete-50', 'complete-49', 'complete-48', 'complete-47', 'complete-46', 'complete'].map(name => new URL(name,base).href);
   const packages = PUCK_PACK_SIZES.map((size,i) => ['puck44-' + i + '.mp3',size]);
-  packages.push(['puck46-full.mp3',PUCK_CORRECTIONS_SIZE], ...PUCK_PRONUNCIATION_PACKS, ['puck48-pron.mp3', PUCK_REV48_SIZE], ['puck49-pron.mp3', PUCK_REV49_SIZE], ['puck50-pron.mp3', PUCK_REV50_SIZE], ['puck51-pron.mp3', PUCK_REV51_SIZE], ['puck52-pron.mp3', PUCK_REV52_SIZE], ['puck53-pauses.mp3', PUCK_REV53_SIZE], ['puck54-pron.mp3', PUCK_REV54_SIZE], ['puck55-pron.mp3', PUCK_REV55_SIZE], ['puck56-audio.mp3', PUCK_REV56_SIZE], ['puck57-audio.mp3', PUCK_REV57_SIZE]);
+  packages.push(['puck46-full.mp3',PUCK_CORRECTIONS_SIZE], ...PUCK_PRONUNCIATION_PACKS, ['puck48-pron.mp3', PUCK_REV48_SIZE], ['puck49-pron.mp3', PUCK_REV49_SIZE], ['puck50-pron.mp3', PUCK_REV50_SIZE], ['puck51-pron.mp3', PUCK_REV51_SIZE], ['puck52-pron.mp3', PUCK_REV52_SIZE], ['puck53-pauses.mp3', PUCK_REV53_SIZE], ['puck54-pron.mp3', PUCK_REV54_SIZE], ['puck55-pron.mp3', PUCK_REV55_SIZE], ['puck56-audio.mp3', PUCK_REV56_SIZE], ['puck57-audio.mp3', PUCK_REV57_SIZE], ['puck58-audio.mp3', PUCK_REV58_SIZE]);
   const packageUrl = name => new URL('../' + name,base).href;
   const rateKey = 'tts_rate_percent';
   const voiceKey = 'tts_voice_web';
@@ -28,7 +28,8 @@ const PwaVoice = (() => {
 
   function audioUrl(id) {
     const url = new URL(id + '.mp3', base);
-    if (PUCK_REV57[id]) url.searchParams.set('rev', '57');
+    if (PUCK_REV58[id]) url.searchParams.set('rev', '58');
+    else if (PUCK_REV57[id]) url.searchParams.set('rev', '57');
     else if (PUCK_REV56[id]) url.searchParams.set('rev', '56');
     else if (PUCK_REV55[id]) url.searchParams.set('rev', '55');
     else if (PUCK_REV54[id]) url.searchParams.set('rev', '54');

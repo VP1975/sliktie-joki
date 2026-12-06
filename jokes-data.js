@@ -1630,7 +1630,7 @@ const JOKES_DATA = [
 {"id":1629,"text":"Kāpēc Kivičam seksa laikā bieži ir niezošas un apsārtušas acis? Dēļ piparu gāzes!","cat":"Sekss"},
 {"id":1630,"text":"RTU zinātnieki ir pierādījuši, ka alkohols satur ļoti daudz sieviešu hormonus. Jo kad vīrieši pārmērīgi lieto alkoholu, tie nespēj normāli pabraukt un gvelž visādas muļķības!","cat":"Absurdie joki"},
 {"id":1631,"text":"Kā sauc skaistuma konkursu nedzīvi piedzimušām meitenītēm? Mini-miss-kastītē!","cat":"Bērni"},
-{"id":1632,"text":"Kā sauc zemūdens teroristu? Osama Swim Ladens.","cat":"Vārdu spēles"},
+{"id":1632,"text":"Kā sauc visbīstamāko zemūdens teroristu? Osama - Svimm-Ladens!","cat":"Vārdu spēles"},
 {"id":1633,"text":"Kāpēc Šlesera māte dzemdībās ļoti skaļi kliedza?\nJo pamazām sāka nojaust, kas tur beigās iznāks...","cat":"Politika"},
 {"id":1634,"text":"Kāda atšķirība starp bāreņa tēvu un terminatoru? Terminators atgriezīsies!","cat":"Bērni"},
 {"id":1635,"text":"Viņa: Mīļais, ja tu guli, nosūti man savus sapņus. Ja smaidi - nosūti smaidu. Ja raudi - nosūti savas\nasaras. Viņš: diršu tualetē. Ko īsti sūtīt?","cat":"Attiecības"},
